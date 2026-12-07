@@ -52,6 +52,18 @@ Task queues are used as a mechanism to distribute work across multiple machines.
 
 Some of the lua scripts in this library may not be compatible with Redis Cluster.
 
+### Redis-compatible servers
+
+Asynq's own tests and CI run against Redis. Other servers that implement the Redis protocol can work too, provided they support the Lua scripts Asynq uses.
+
+[Dragonfly](https://www.dragonflydb.io/) rejects scripts that touch keys that were not passed in `KEYS`, so start it with `--default_lua_flags=allow-undeclared-keys`:
+
+```sh
+docker run -p 6379:6379 docker.dragonflydb.io/dragonflydb/dragonfly --default_lua_flags=allow-undeclared-keys
+```
+
+Without that flag, workers fail when dequeuing with `script tried accessing undeclared key`. Running the test suite against Dragonfly v2.1.0 with the flag, the root package passes. Two tests in `internal/rdb` fail: `TestRedisInfo`, because Dragonfly's `INFO` has no `used_memory_peak_perc` field, and `TestArchiveTrim`, which counts keys with `KEYS` and hits Dragonfly's default `--keys_output_limit` of 8192.
+
 ## Sponsoring
 If you are using this package in production, **please consider sponsoring the project to show your support!**
 
